@@ -35,6 +35,30 @@ jobs:
       - name: Generate Android project
         working-directory: moodi_flutter_app
         run: flutter create --platforms=android --org com.moodi --project-name moodi_app .
+        
+      - name: Install Android SDK 37
+        run: |
+          sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Configure Android compile SDK
+        working-directory: moodi_flutter_app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle_file = Path("android/app/build.gradle.kts")
+          content = gradle_file.read_text()
+
+          old = "compileSdk = flutter.compileSdkVersion"
+          new = "compileSdk = 37\n    compileSdkMinor = 0"
+
+          if old not in content:
+              raise SystemExit("Could not find the expected compileSdk declaration.")
+
+          gradle_file.write_text(content.replace(old, new, 1))
+          print("MOODI configured to compile against Android API 37.0")
+          PY
+
 
       - name: Configure MOODI Android permissions
         working-directory: moodi_flutter_app
